@@ -118,7 +118,14 @@ h2::before{content:"";flex:none;align-self:center;width:30px;height:15px;border-
 #kaiju svg,#tutPic svg{animation:fura 5s ease-in-out infinite;transform-origin:50% 90%}
 @keyframes fura{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
 #tut{width:calc(100% - 32px);max-width:420px;padding:0;border:0;border-radius:24px;background:var(--bg);color:var(--ink);overflow:hidden}
-#tut::backdrop{background:#000a}
+#looks{width:calc(100% - 24px);max-width:560px;max-height:calc(100% - 32px);padding:0 14px 18px;border:0;border-radius:24px;background:var(--band);color:var(--band-ink);overflow-y:auto;overscroll-behavior:contain}
+.lookhead{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--band);padding:12px 0;z-index:1}
+.lookhead h2{margin:0}.lookhead h2::before{content:none}
+.look{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:center;padding:14px 8px;border-top:1px solid #fff4}
+.look.now{border:3px solid #ffd45e;border-radius:18px;margin:4px 0}
+.look svg{display:block;width:100%}.look h3{margin:0;font-size:19px}.look h3 span{display:inline-block;font-size:13px;background:#ffd45e;color:#1c2630;border-radius:10px;padding:1px 8px}
+.look p,.lookgao{margin:4px 0;font-size:15px}.look .say{background:#fff6ea;color:#1c2630;border-radius:14px;padding:8px 12px;font-weight:700}
+#looks::backdrop,#tut::backdrop{background:#000a}
 #tutPic{background:var(--band);display:grid;place-items:center;padding:14px}
 #tutTxt{margin:0;padding:18px 18px 8px;font-size:19px;line-height:1.7;font-weight:700;white-space:pre-line;min-height:9.2em}
 .tutfoot{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:10px 16px 18px;color:var(--sub);font-size:15px}
@@ -211,8 +218,9 @@ body{font-size:12pt}main{max-width:none;padding:0}
       <div class="add"><input id="addEnv" maxlength="80" aria-label="追加する出来事" placeholder="出来事（例：入院）"><button class="btn pri small" data-add="envs" type="button">追加</button></div></div>
     <div class="set"><h3>体調</h3><div id="setBody"></div>
       <div class="add"><input id="addBodyName" maxlength="80" aria-label="追加する体調の項目" placeholder="項目（例：水分）"><input id="addBodyOpts" aria-label="選びかた" placeholder="選びかた（例：よく飲んだ、少し）"><button class="btn pri small" data-add="body" type="button">追加</button></div></div>
-    <div class="set"><h3>使い方</h3>
-      <button class="btn small" id="tutBtn" type="button">えれゴンの説明をもう一度見る</button></div>
+    <div class="set"><h3>えれゴン</h3>
+      <div class="actions"><button class="btn small" id="tutBtn" type="button">えれゴンの説明をもう一度見る</button>
+      <button class="btn small" id="looksBtn" type="button">えれゴンの姿一覧</button></div></div>
     <div class="set"><h3>項目を元に戻す</h3>
       <p class="note">お薬・様子・出来事・体調の項目を最初の状態に戻します。記録は消えません。</p>
       <button class="btn small" id="resetCfg" type="button">最初の状態に戻す</button></div>
@@ -230,6 +238,11 @@ body{font-size:12pt}main{max-width:none;padding:0}
   <div id="tutPic"></div>
   <p id="tutTxt" aria-live="polite"></p>
   <div class="tutfoot"><button class="btn" id="tutBack" type="button">とばす</button><span id="tutNo"></span><button class="btn pri" id="tutNext" type="button">つぎへ</button></div>
+</dialog>
+<dialog id="looks" aria-labelledby="looksTitle">
+  <div class="lookhead"><h2 id="looksTitle">えれゴンの姿一覧</h2><button class="btn small" id="looksClose" type="button">閉じる</button></div>
+  <p class="lookgao">直近7日の記録を上から順に見て、最初に当てはまった姿になります。かざりなので、体調の診断ではありません。</p>
+  <div id="looksList"></div>
 </dialog>
 <div id="toast" hidden role="status"><span id="toastMsg"></span><button id="toastUndo" type="button">取り消す</button></div>
 
@@ -522,19 +535,29 @@ const K=(()=>{
     normal:base+eyes()+cheeks+smile+`<g ${LN}><g transform="rotate(20 160 116)"><path d="M152 82h16v54l-8 14-8-14z" fill="#ffd45e"/><path d="M152 82h16v-9q-8-7-16 0z" fill="#f59a8b"/></g></g>`+armR+armL+pills
   };
 })();
+const LOOKS=[ // 上から順に見て、最初に当てはまった姿になる。[姿, 名前, 条件, ひとこと]
+  ['egg','たまご','記録のある日が2日以下',()=>['記録がたまると、姿が','変わる']],
+  ['cloud','毛布と雨雲','様子の「強」が3回以上',n=>['この1週間は、様子の「強」が'+n+'回あったね。おつかれさま','だ']],
+  ['tired','寝不足','「眠れない」「途中で起きた」が合わせて3回以上',()=>['この1週間は、よく眠れないことが多め','だった']],
+  ['sleepy','枕でうとうと','「寝すぎ」が3回以上',()=>['この1週間は、寝すぎが多め','だった']],
+  ['hungry','おにぎり','「少しだけ」「食べない」が合わせて3回以上',()=>['この1週間は、食事が少なめ','だった']],
+  ['happy','花でにこにこ','「強」が0回で、「よく眠れた」「よく食べた」が合わせて4回以上',n=>['「よく眠れた」「よく食べた」が、合わせて'+n+'回','あった']],
+  ['normal','いつもの鉛筆','ほかのどれにも当てはまらないとき',()=>['この1週間も、記録おつかれさま','だ']]
+];
+const speak=(m,tone,n)=>LOOKS.find(l=>l[0]===m)[3](n).join('')+{gao:'ガオ！',yuru:'ぞぉ〜',chibi:'の！'}[tone];
 function mood(){
   const today=todayKey(),keys=[...Array(7)].map((_,i)=>addDays(today,-i)),lists=keys.map(entriesOf),es=lists.flat();
   const n=(k,...v)=>es.filter(e=>e.c==='body'&&e.k===k&&v.includes(e.v)).length;
   const strong=es.filter(e=>e.c==='sym'&&e.v==='強').length,good=n('睡眠','よく眠れた')+n('食事','よく食べた');
   const wild=es.filter(e=>e.c==='sym'&&(initCfg().gao||[]).includes(e.k)).length>=3; // 活発な週は、どの姿でもガオ
-  const say=(m,txt,verb='だった')=>{const t=wild?'gao':TONE[m];return[m,txt+verb+{gao:'ガオ！',yuru:'ぞぉ〜',chibi:'の！'}[t],t]};
-  if(lists.filter(l=>l.length).length<=2)return say('egg','記録がたまると、姿が','変わる');
-  if(strong>=3)return say('cloud','この1週間は、様子の「強」が'+strong+'回あったね。おつかれさま','だ');
-  if(n('睡眠','眠れない','途中で起きた')>=3)return say('tired','この1週間は、よく眠れないことが多め');
-  if(n('睡眠','寝すぎ')>=3)return say('sleepy','この1週間は、寝すぎが多め');
-  if(n('食事','少しだけ','食べない')>=3)return say('hungry','この1週間は、食事が少なめ');
-  if(!strong&&good>=4)return say('happy','「よく眠れた」「よく食べた」が、合わせて'+good+'回','あった');
-  return say('normal','この1週間も、記録おつかれさま','だ');
+  const say=(m,n)=>{const t=wild?'gao':TONE[m];return[m,speak(m,t,n),t]};
+  if(lists.filter(l=>l.length).length<=2)return say('egg');
+  if(strong>=3)return say('cloud',strong);
+  if(n('睡眠','眠れない','途中で起きた')>=3)return say('tired');
+  if(n('睡眠','寝すぎ')>=3)return say('sleepy');
+  if(n('食事','少しだけ','食べない')>=3)return say('hungry');
+  if(!strong&&good>=4)return say('happy',good);
+  return say('normal');
 }
 // ---------- 最初の説明。話し方は怪獣の姿（直近7日）で変わる
 const TALK={
@@ -558,6 +581,13 @@ function firstTut(){
   if(inApp)return; // LINE などの中では、まず Chrome で開いてもらう
   try{if(localStorage.getItem(LT))return}catch(e){return}
   openTut();
+}
+// ---------- 姿一覧
+function openLooks(){
+  const [now,txt]=mood(),gao=initCfg().gao||[],name={gao:'ガオ',yuru:'のんびり',chibi:'ちびっこ'};
+  $('#looksList').innerHTML=LOOKS.map(([m,n,c])=>`<article class="look${m===now?' now':''}"><svg viewBox="0 0 200 200" aria-hidden="true">${K[m]}</svg><div><h3>${n}${m===now?' <span>いまの姿</span>':''}</h3><p>${c}</p><p class="say">${esc(m===now?txt:speak(m,TONE[m],m==='happy'?4:3))}</p><p>話し方：${name[TONE[m]]}</p></div></article>`).join('')
+  +(gao.length?`<p class="lookgao">「${gao.map(esc).join('」「')}」が7日で合わせて3回以上あると、どの姿でもガオで話します。</p>`:'');
+  $('#looks').showModal();$('#looks').scrollTop=0;
 }
 function renderKaiju(){
   const [m,txt]=mood(),b=$('#kaiju');
@@ -607,6 +637,8 @@ on('#tutNext','click',()=>{if(tutAt<3){tutAt++;drawTut()}else $('#tut').close()}
 on('#tutBack','click',()=>{if(tutAt){tutAt--;drawTut()}else $('#tut').close()});
 on('#tut','close',()=>{try{localStorage.setItem(LT,'1')}catch(e){}});
 on('#tutBtn','click',openTut);
+on('#looksBtn','click',openLooks);
+on('#looksClose','click',()=>$('#looks').close());
 on('#kaiju','click',()=>toast(mood()[1]));
 on('#memoSave','click',()=>{const v=$('#memo').value.trim();if(!v){toast('メモが空です');return}if(record('memo','メモ',v))$('#memo').value=''});
 on('#prevDay','click',()=>{S.listDay=addDays(S.listDay,-1);render()});

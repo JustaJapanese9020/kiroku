@@ -1,8 +1,8 @@
 // オフライン用: アプリのファイルを保存して返す（記録は localStorage にあり、ここでは触らない）。
 // アプリを直したら VERSION を上げて push する → 使っている人の画面に「更新する」が出る
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'kiroku-' + VERSION;
-const FILES = ['./', './index.html', './manifest.json', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png'];
+const FILES = ['./', './index.html', './manifest.json', './icons/kaiju.svg', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png'];
 const URLS = FILES.map(f => new URL(f, self.registration.scope).href);
 
 self.addEventListener('install', e => {

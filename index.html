@@ -30,7 +30,8 @@ button{cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.35;cursor:default}
 :focus-visible{outline:3px solid var(--pri);outline-offset:2px}
 .top{background:var(--band);color:var(--band-ink);padding:calc(12px + env(safe-area-inset-top)) 16px 0}
-.top h1{margin:0;font-size:28px;line-height:1.15;font-weight:700}
+.top h1{margin:0;font-size:clamp(22px,7.2vw,30px);line-height:1.15;font-weight:700}
+.title{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:760px}.title img{flex:none;margin:-4px 0 -8px}
 .top p{margin:4px 0 0;font-size:15px;opacity:.9}
 nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:12px}
 nav button{border:0;border-radius:14px 14px 0 0;background:transparent;color:var(--band-ink);min-height:56px;font-weight:700;font-size:16px;padding:0}
@@ -128,8 +129,7 @@ body{font-size:12pt}main{max-width:none;padding:0}
 </head>
 <body>
 <div class="top">
-  <h1>えれゴンの生態記録</h1>
-  <p id="today"></p>
+  <div class="title"><div><h1>えれゴンの生態記録</h1><p id="today"></p></div><img src="icons/kaiju.svg" alt="" width="72" height="72"></div>
   <nav role="tablist" aria-label="画面">
     <button role="tab" data-tab="rec" type="button">記録する</button>
     <button role="tab" data-tab="list" type="button">一覧</button>

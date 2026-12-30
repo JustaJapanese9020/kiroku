@@ -1,0 +1,4 @@
+# 公開しないもの
+private/
+.claude/
+.DS_Store

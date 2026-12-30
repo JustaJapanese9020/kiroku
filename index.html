@@ -237,6 +237,7 @@ body{font-size:12pt}main{max-width:none;padding:0}
 {
 // 公開されるコードなので、ここには一般的な項目だけを置く。個別の項目は専用リンク（#i=…）で渡す
 const DEF={
+  gao:['イライラ'],
   meds:['お薬（朝）','お薬（昼）','お薬（夜）','お薬（寝る前）'],
   syms:['イライラ','不安','落ちこみ','落ち着かない','疲れ','食欲なし'],
   envs:['採血','訪問看護','デイサービス','通院'],
@@ -275,9 +276,11 @@ function cleanCfg(c){
   const o={};
   for(const k of['meds','syms','envs'])o[k]=Array.isArray(c[k])?strs(c[k]):clone(DEF[k]);
   o.body=Array.isArray(c.body)?c.body.filter(b=>b&&typeof b.name==='string'&&b.name.trim()&&Array.isArray(b.opts)).slice(0,60).map(b=>({name:b.name.trim().slice(0,80),opts:strs(b.opts)})):clone(DEF.body);
+  o.gao=Array.isArray(c.gao)?strs(c.gao):[]; // 多い週に怪獣が「ガオ」で話す様子の名前
   return o;
 }
 const initCfg=()=>S.init||DEF;
+const sameItems=(a,b)=>!!a&&!!b&&['meds','syms','envs','body'].every(k=>same(a[k],b[k]));
 const cfg=()=>S.config||initCfg();
 
 // ---------- 保存。Chrome とホーム画面のアプリを両方開いていても上書きしないよう、書く直前に読み直す
@@ -461,7 +464,7 @@ async function restore(f){
   try{j=JSON.parse((await f.text()).replace(/^\ufeff/,''));if(!j||!j.days||typeof j.days!=='object')throw 0}
   catch(e){toast('読み込めませんでした。控えのファイルを選んでください');return}
   const jc=cleanCfg(j.config||j.init),ji=cleanCfg(j.init);
-  const useCfg=jc&&!same(jc,cfg())&&confirm('お薬や様子などの項目も、控えの内容に入れ替えますか？\n（記録は、どちらを選んでも読み込みます）');
+  const useCfg=jc&&!sameItems(jc,cfg())&&confirm('お薬や様子などの項目も、控えの内容に入れ替えますか？\n（記録は、どちらを選んでも読み込みます）');
   let n=0;
   const ok=change(()=>{
     for(const [k,day] of Object.entries(j.days)){
@@ -486,7 +489,10 @@ function takeLink(){
   try{c=cleanCfg(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0)))))}catch(e){}
   history.replaceState(null,'',location.pathname);
   if(!c){toast('リンクが途中で切れているようです。もう一度送ってもらってください');return}
-  if(same(c,S.init))return; // 同じリンクを開き直しても、自分で変えた項目はそのまま
+  if(sameItems(c,S.init)){ // 同じ項目のリンクを開き直しても、自分で変えた項目はそのまま
+    if(c.gao.length&&!same(c.gao,S.init.gao)&&change(()=>{S.init.gao=c.gao}))toast('怪獣の話し方を準備しました');
+    return;
+  }
   if((S.init||S.config)&&!confirm('届いた項目（お薬・様子など）に入れ替えますか？\n記録は消えません。'))return;
   if(change(()=>{S.init=c;S.config=null}))toast('項目を準備しました');
 }
@@ -520,13 +526,15 @@ function mood(){
   const today=todayKey(),keys=[...Array(7)].map((_,i)=>addDays(today,-i)),lists=keys.map(entriesOf),es=lists.flat();
   const n=(k,...v)=>es.filter(e=>e.c==='body'&&e.k===k&&v.includes(e.v)).length;
   const strong=es.filter(e=>e.c==='sym'&&e.v==='強').length,good=n('睡眠','よく眠れた')+n('食事','よく食べた');
-  if(lists.filter(l=>l.length).length<=2)return['egg','記録がたまると、姿が変わるガオ！'];
-  if(strong>=3)return['cloud','この1週間は、様子の「強」が'+strong+'回あったぞぉ〜。おつかれさまだぞぉ〜'];
-  if(n('睡眠','眠れない','途中で起きた')>=3)return['tired','この1週間は、よく眠れないことが多めだったぞぉ〜'];
-  if(n('睡眠','寝すぎ')>=3)return['sleepy','この1週間は、寝すぎが多めだったぞぉ〜'];
-  if(n('食事','少しだけ','食べない')>=3)return['hungry','この1週間は、食事が少なめだったぞぉ〜'];
-  if(!strong&&good>=4)return['happy','「よく眠れた」「よく食べた」が、合わせて'+good+'回あったの！うれしいの！'];
-  return['normal','この1週間も、記録おつかれさまだガオ！'];
+  const wild=es.filter(e=>e.c==='sym'&&(initCfg().gao||[]).includes(e.k)).length>=3; // 活発な週は、どの姿でもガオ
+  const say=(m,txt,verb='だった')=>{const t=wild?'gao':TONE[m];return[m,txt+verb+{gao:'ガオ！',yuru:'ぞぉ〜',chibi:'の！'}[t],t]};
+  if(lists.filter(l=>l.length).length<=2)return say('egg','記録がたまると、姿が','変わる');
+  if(strong>=3)return say('cloud','この1週間は、様子の「強」が'+strong+'回あったね。おつかれさま','だ');
+  if(n('睡眠','眠れない','途中で起きた')>=3)return say('tired','この1週間は、よく眠れないことが多め');
+  if(n('睡眠','寝すぎ')>=3)return say('sleepy','この1週間は、寝すぎが多め');
+  if(n('食事','少しだけ','食べない')>=3)return say('hungry','この1週間は、食事が少なめ');
+  if(!strong&&good>=4)return say('happy','「よく眠れた」「よく食べた」が、合わせて'+good+'回','あった');
+  return say('normal','この1週間も、記録おつかれさま','だ');
 }
 // ---------- 最初の説明。話し方は怪獣の姿（直近7日）で変わる
 const TALK={
@@ -538,7 +546,7 @@ const TONE={egg:'gao',normal:'gao',happy:'chibi',cloud:'yuru',tired:'yuru',sleep
 const LT='kiroku-tutorial-seen';
 let tutAt=0;
 function drawTut(){
-  const m=mood()[0],t=TALK[TONE[m]];
+  const [m,,tone]=mood(),t=TALK[tone];
   $('#tutPic').innerHTML=`<svg viewBox="0 0 200 200" width="150" height="150" aria-hidden="true">${K[m]}</svg>`;
   $('#tutTxt').textContent=t[tutAt];
   $('#tutNo').textContent=(tutAt+1)+' / '+t.length;

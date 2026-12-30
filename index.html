@@ -31,7 +31,7 @@ button:disabled{opacity:.35;cursor:default}
 :focus-visible{outline:3px solid var(--pri);outline-offset:2px}
 .top{background:var(--band);color:var(--band-ink);padding:calc(12px + env(safe-area-inset-top)) 16px 0}
 .top h1{margin:0;font-size:clamp(22px,7.2vw,30px);line-height:1.15;font-weight:700}
-.title{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:760px}.title img{flex:none;margin:-4px 0 -8px}
+.title{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:760px}#kaiju{flex:none;width:76px;height:76px;margin:-6px -4px -10px 0;padding:0;border:0;border-radius:20px;background:transparent}#kaiju svg{display:block}#kaiju:focus-visible{outline-color:currentColor}
 .top p{margin:4px 0 0;font-size:15px;opacity:.9}
 nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:12px}
 nav button{border:0;border-radius:14px 14px 0 0;background:transparent;color:var(--band-ink);min-height:56px;font-weight:700;font-size:16px;padding:0}
@@ -129,7 +129,7 @@ body{font-size:12pt}main{max-width:none;padding:0}
 </head>
 <body>
 <div class="top">
-  <div class="title"><div><h1>えれゴンの生態記録</h1><p id="today"></p></div><img src="icons/kaiju.svg" alt="" width="72" height="72"></div>
+  <div class="title"><div><h1>えれゴンの生態記録</h1><p id="today"></p></div><button id="kaiju" type="button"></button></div>
   <nav role="tablist" aria-label="画面">
     <button role="tab" data-tab="rec" type="button">記録する</button>
     <button role="tab" data-tab="list" type="button">一覧</button>
@@ -473,6 +473,47 @@ function takeLink(){
   if(change(()=>{S.init=c;S.config=null}))toast('項目を準備しました');
 }
 
+// ---------- 怪獣。直近7日の記録で姿が変わる（かざり。病状の判断ではない。お薬は使わない）
+const K=(()=>{
+  const LN='stroke="#24505a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"',G='#8fd6b4';
+  const line=(d,w=5)=>`<path d="${d}" fill="none" stroke="#24505a" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const horns=`<path d="M72 44 66 20l24 14zM128 44l6-24-24 14z" fill="#fff1d0" ${LN}/>`;
+  const trunk=`<path d="M100 30c38 0 60 28 60 72 0 48-18 74-60 74s-60-26-60-74c0-44 22-72 60-72z" fill="${G}" ${LN}/>`;
+  const base=`<g ${LN}><path d="M48 146C28 150 16 140 14 122c10 6 20 4 32-6z" fill="${G}"/><path d="M50 68 32 62l8 20-16 4 13 15-12 10 20 6z" fill="#f7b64a"/><ellipse cx="76" cy="178" rx="20" ry="11" fill="${G}"/><ellipse cx="124" cy="178" rx="20" ry="11" fill="${G}"/></g>${horns}${trunk}<ellipse cx="100" cy="142" rx="34" ry="29" fill="#fff6dd"/><path d="M80 134h40M78 148h44" stroke="#ecd9a8" stroke-width="4" stroke-linecap="round"/>`;
+  const cheeks='<ellipse cx="60" cy="95" rx="9" ry="6" fill="#f59a8b"/><ellipse cx="140" cy="95" rx="9" ry="6" fill="#f59a8b"/>';
+  const eyes=(dx=3,dy=-3)=>[76,124].map(x=>`<circle cx="${x}" cy="78" r="9" fill="#24404a"/><circle cx="${x+dx}" cy="${78+dy}" r="3" fill="#fff"/>`).join('');
+  const fang='<path d="M104 98l5 8 4-9z" fill="#fff" stroke="#24505a" stroke-width="2.5" stroke-linejoin="round"/>';
+  const smile=line('M86 92q14 14 28 0')+fang,armL=line('M50 118c-8 8-6 20 6 18');
+  const armR=`<path d="M144 112c12-5 24 0 23 9s-14 12-25 9" fill="${G}" ${LN}/>`;
+  return{
+    egg:horns+trunk+eyes()+cheeks+smile+`<path d="M32 116l17 12 17-14 17 14 17-14 17 14 17-14 17 14 17-12c5 46-19 72-68 72s-73-26-68-72z" fill="#fff6dd" ${LN}/><g fill="#f7b64a"><circle cx="66" cy="152" r="8"/><circle cx="106" cy="166" r="7"/><circle cx="136" cy="146" r="8"/></g>`,
+    cloud:`<g transform="translate(20 38) scale(.8)">${horns}<path d="M100 28c46 0 74 36 77 94 2 36-6 62-20 64H43c-14-2-22-28-20-64 3-58 31-94 77-94z" fill="#c9b8e8" ${LN}/><ellipse cx="100" cy="88" rx="54" ry="42" fill="${G}" ${LN}/>${eyes()}${cheeks}${line('M91 98q9 -5 18 0')}${line('M100 132c-4 18-4 34 0 52')}<path d="M84 130q16 12 32 0" fill="none" ${LN}/></g><path d="M74 38c-14 0-16-18-2-20 2-16 26-18 32-6 14-6 26 4 22 14 10 4 6 12-2 12z" fill="#dfe8ee" ${LN}/><path d="M84 47l-3 7M101 47l-3 7M118 47l-3 7" stroke="#9fd3f0" stroke-width="5" stroke-linecap="round"/>`,
+    tired:base+cheeks+[76,124].map(x=>`<circle cx="${x}" cy="78" r="9" fill="#24404a"/><path d="${x<100?`M${x-13} 82Q${x} 78 ${x+12} 71V64H${x-13}z`:`M${x+13} 82Q${x} 78 ${x-12} 71V64H${x+13}z`}" fill="${G}"/>`+line(x<100?`M${x-12} 82Q${x} 79 ${x+11} 72`:`M${x+12} 82Q${x} 79 ${x-11} 72`,4)+`<path d="M${x-9} 92q9 6 18 0" fill="none" stroke="#5e9c93" stroke-width="4" stroke-linecap="round"/>`).join('')+`<ellipse cx="100" cy="102" rx="9" ry="11" fill="#a8483f" ${LN}/><path d="M142 72c6 8 6 13 0 13s-6-5 0-13z" fill="#9fd3f0"/>`+armL+line('M150 118c8 8 6 20-6 18'),
+    sleepy:base+cheeks+line('M66 78q10 8 20 0M114 78q10 8 20 0')+line('M94 96q6 5 12 0')+`<path d="M54 122q46-9 92 0 8 22 0 42-46 9-92 0-8-20 0-42z" fill="#cfe4f5" ${LN}/><path d="M42 128c14-6 30 0 30 9s-14 12-28 9zM158 128c-14-6-30 0-30 9s14 12 28 9z" fill="${G}" ${LN}/><g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M160 46h14l-14 16h14M178 16h16l-16 19h16"/></g>`,
+    hungry:base+cheeks+eyes(3,4)+line('M92 98q8 -6 16 0')+'<path d="M112 100c5 7 5 11 0 11s-5-4 0-11z" fill="#9fd3f0"/>'+armL+`<path d="M159 84q7-10 14 0l19 33q5 11-7 11h-38q-12 0-7-11z" fill="#fff" ${LN}/><path d="M155 108h22v20h-22z" fill="#2f4148"/>`+`<path d="M138 124c12-6 26-2 26 7s-14 12-26 8" fill="${G}" ${LN}/>`,
+    happy:base+cheeks+line('M66 80q10 -12 20 0M114 80q10 -12 20 0')+`<path d="M84 91h32q-2 18-16 18t-16-18z" fill="#a8483f" ${LN}/>`+armL+line('M166 150V84',9)+'<path d="M166 150V84" stroke="#a9d86e" stroke-width="4" stroke-linecap="round"/>'+`<g fill="#ffc2d4" stroke="#24505a" stroke-width="3">${[0,72,144,216,288].map(a=>`<ellipse cx="166" cy="60" rx="9" ry="12" transform="rotate(${a} 166 74)"/>`).join('')}</g><circle cx="166" cy="74" r="7" fill="#ffd45e"/>`+armR,
+    normal:base+eyes()+cheeks+smile+`<g ${LN}><g transform="rotate(20 160 116)"><path d="M152 82h16v54l-8 14-8-14z" fill="#ffd45e"/><path d="M152 82h16v-9q-8-7-16 0z" fill="#f59a8b"/></g></g>`+armR+armL
+  };
+})();
+function mood(){
+  const today=todayKey(),keys=[...Array(7)].map((_,i)=>addDays(today,-i)),lists=keys.map(entriesOf),es=lists.flat();
+  const n=(k,...v)=>es.filter(e=>e.c==='body'&&e.k===k&&v.includes(e.v)).length;
+  const strong=es.filter(e=>e.c==='sym'&&e.v==='強').length,good=n('睡眠','よく眠れた')+n('食事','よく食べた');
+  if(lists.filter(l=>l.length).length<=2)return['egg','記録がたまると、姿が変わります'];
+  if(strong>=3)return['cloud','この1週間は、様子の「強」が'+strong+'回ありました。おつかれさまです'];
+  if(n('睡眠','眠れない','途中で起きた')>=3)return['tired','この1週間は、よく眠れないことが多めでした'];
+  if(n('睡眠','寝すぎ')>=3)return['sleepy','この1週間は、寝すぎが多めでした'];
+  if(n('食事','少しだけ','食べない')>=3)return['hungry','この1週間は、食事が少なめでした'];
+  if(!strong&&good>=4)return['happy','この1週間は、「よく眠れた」「よく食べた」が合わせて'+good+'回ありました'];
+  return['normal','この1週間も、記録おつかれさまです'];
+}
+function renderKaiju(){
+  const [m,txt]=mood(),b=$('#kaiju');
+  b.setAttribute('aria-label','怪獣：'+txt);
+  if(b.dataset.mood===m)return;
+  b.dataset.mood=m;b.innerHTML=`<svg viewBox="0 0 200 200" width="76" height="76" aria-hidden="true">${K[m]}</svg>`;
+}
+
 // ---------- 画面
 function render(){
   const today=todayKey();
@@ -488,7 +529,7 @@ function render(){
   for(const t of['rec','list','sum','set'])$('#tab-'+t).hidden=S.tab!==t;
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===S.tab)));
   ({rec:renderRec,list:renderList,sum:renderSum,set:renderSet})[S.tab]();
-  renderBackupBar();
+  renderBackupBar();renderKaiju();
 }
 
 // ---------- 操作
@@ -510,6 +551,7 @@ on('#recArea','click',e=>{
   else if(d.env)record('env',c.envs[d.env],'');
   else if(d.body){const it=c.body[d.body];record('body',it.name,it.opts[d.o])}
 });
+on('#kaiju','click',()=>toast(mood()[1]));
 on('#memoSave','click',()=>{const v=$('#memo').value.trim();if(!v){toast('メモが空です');return}if(record('memo','メモ',v))$('#memo').value=''});
 on('#prevDay','click',()=>{S.listDay=addDays(S.listDay,-1);render()});
 on('#nextDay','click',()=>{if(S.listDay<todayKey())S.listDay=addDays(S.listDay,1);render()});
